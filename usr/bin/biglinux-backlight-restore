@@ -2,11 +2,16 @@
 
 # Apply problematic config for some monitor backlight
 
-cd /etc/bigbacklight || exit 0
-IFS=$'\n'
+# Backlights saved at the last shutdown that this boot also has. With none
+# (a machine without a backlight), there is nothing to apply or wait for.
+saved=()
+for file in /etc/bigbacklight/*; do
+    [[ -e /sys/class/backlight/${file##*/} ]] && saved+=("${file##*/}")
+done
+((${#saved[@]})) || exit 0
 
 apply_backlight() {
-    for i in *
+    for i in "${saved[@]}"
     do
         level=$(<"/etc/bigbacklight/$i")
         max=$(<"/sys/class/backlight/$i/max_brightness")
