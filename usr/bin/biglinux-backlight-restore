@@ -4,7 +4,7 @@
 
 # Levels saved at the last shutdown. With none (a machine without a
 # backlight), there is nothing to apply or wait for.
-shopt -s nullglob
+shopt -s nullglob extglob
 saved=(/etc/bigbacklight/*)
 ((${#saved[@]})) || exit 0
 
@@ -16,6 +16,8 @@ apply_backlight() {
         i=${file##*/}
         [[ -e /sys/class/backlight/$i ]] || continue
         level=$(<"/etc/bigbacklight/$i")
+        # A failed save leaves the file empty: keep the current brightness.
+        [[ $level == +([0-9]) ]] || continue
         max=$(<"/sys/class/backlight/$i/max_brightness")
         # The floor systemd-backlight uses: a panel saved nearly dark comes back lit.
         floor=$(( max / 100 > 1 ? max / 100 : 1 ))
