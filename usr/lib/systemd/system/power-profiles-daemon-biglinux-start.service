@@ -9,8 +9,9 @@ ExecStart=/usr/lib/power-profiles-daemon
 Restart=on-failure
 # This always corresponds to /var/lib/power-profiles-daemon
 StateDirectory=power-profiles-daemon
-#Uncomment this to enable debug
-#Environment="POWER_PROFILE_DAEMON_FAKE_DRIVER=1"
+# power-profiles-daemon-biglinux writes POWER_PROFILE_DAEMON_FAKE_DRIVER=1 here
+# when the real drivers offer fewer than three profiles.
+EnvironmentFile=-/run/power-profiles-daemon-biglinux.env
 
 # Lockdown
 ProtectSystem=strict
