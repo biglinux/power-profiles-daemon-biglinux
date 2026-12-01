@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Try default configuration
-sed -i 's| Environment="POWER_PROFILE_DAEMON_FAKE_DRIVER=1"|#Environment="POWER_PROFILE_DAEMON_FAKE_DRIVER=1"|g' /usr/lib/systemd/system/power-profiles-daemon-biglinux-start.service
+rm -f /run/power-profiles-daemon-biglinux.env
 systemctl stop power-profiles-daemon-biglinux-start
 systemctl start power-profiles-daemon-biglinux-start
 sleep 3
@@ -24,7 +24,7 @@ fi
 # if have less than 3 Driver:, just enable with fake driver to use systemd to read value and apply directly in kernel governor configuration
 if [ $numProfiles -lt 3 ]; then
 
-    sed -i 's|#Environment="POWER_PROFILE_DAEMON_FAKE_DRIVER=1"| Environment="POWER_PROFILE_DAEMON_FAKE_DRIVER=1"|g' /usr/lib/systemd/system/power-profiles-daemon-biglinux-start.service
+    echo POWER_PROFILE_DAEMON_FAKE_DRIVER=1 > /run/power-profiles-daemon-biglinux.env
     systemctl stop power-profiles-daemon-biglinux-start
     systemctl start power-profiles-daemon-biglinux-start
 
