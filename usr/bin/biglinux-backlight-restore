@@ -2,17 +2,19 @@
 
 # Apply problematic config for some monitor backlight
 
-# Backlights saved at the last shutdown that this boot also has. With none
-# (a machine without a backlight), there is nothing to apply or wait for.
-saved=()
-for file in /etc/bigbacklight/*; do
-    [[ -e /sys/class/backlight/${file##*/} ]] && saved+=("${file##*/}")
-done
+# Levels saved at the last shutdown. With none (a machine without a
+# backlight), there is nothing to apply or wait for.
+shopt -s nullglob
+saved=(/etc/bigbacklight/*)
 ((${#saved[@]})) || exit 0
 
+# Each pass applies the backlights present by then: a driver may register its
+# backlight only after the first one.
 apply_backlight() {
-    for i in "${saved[@]}"
+    for file in "${saved[@]}"
     do
+        i=${file##*/}
+        [[ -e /sys/class/backlight/$i ]] || continue
         level=$(<"/etc/bigbacklight/$i")
         max=$(<"/sys/class/backlight/$i/max_brightness")
         # The floor systemd-backlight uses: a panel saved nearly dark comes back lit.
