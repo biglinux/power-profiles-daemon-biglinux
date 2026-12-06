@@ -1,20 +1,59 @@
-post_install() {
-systemctl enable --now power-profiles-daemon-biglinux-cpufreq.path
-systemctl mask power-profiles-daemon.service
-systemctl enable --now power-profiles-daemon-biglinux.service
-systemctl enable --now biglinux-backlight-restore.service
-systemctl enable --now biglinux-backlight-save.service
+state=/var/lib/power-profiles-daemon
+# Set by pre_upgrade while the scripts version's units still exist, for
+# post_upgrade of the same transaction.
+migrating=/run/power-profiles-daemon-biglinux-migrating
+
+# The stock daemon saved its battery-aware default as if the user had chosen
+# it; drop it so the BigLinux default applies. A saved false was a choice.
+forget_battery_aware_default() {
+    sed -i '/^battery_aware=true$/d' "$state/state.ini" 2>/dev/null
 }
 
-pre_remove() {
-systemctl disable --now power-profiles-daemon-biglinux-cpufreq.path
-systemctl unmask power-profiles-daemon.service
-systemctl disable --now power-profiles-daemon-biglinux.service
-systemctl disable --now biglinux-backlight-restore.service
-systemctl disable --now biglinux-backlight-save.service
+post_install() {
+    # The stock daemon this package replaces may still run, and saves its
+    # state when it stops: stop it before editing that state.
+    systemctl stop power-profiles-daemon.service
+    forget_battery_aware_default
+    systemctl enable --now power-profiles-daemon.service
+    systemctl enable biglinux-backlight-restore.service biglinux-backlight-save.service
+}
+
+pre_upgrade() {
+    # The scripts version ran the stock daemon from its own units, with a fake
+    # driver and a governor script; their unit files go with this upgrade, so
+    # stop and disable them while systemd still has them.
+    if [ -e /usr/lib/systemd/system/power-profiles-daemon-biglinux.service ]; then
+        systemctl disable --now \
+            power-profiles-daemon-biglinux-cpufreq.path \
+            power-profiles-daemon-biglinux.service \
+            power-profiles-daemon-biglinux-start.service 2>/dev/null
+        touch "$migrating"
+    fi
 }
 
 post_upgrade() {
-systemctl enable --now biglinux-backlight-restore.service
-systemctl enable --now biglinux-backlight-save.service
+    if [ -e "$migrating" ]; then
+        rm -f "$migrating" "$state/state_ac.conf" "$state/state_bat.conf"
+        # D-Bus activation may run the old binary, which saves on stop.
+        systemctl stop power-profiles-daemon.service
+        forget_battery_aware_default
+        systemctl daemon-reload
+        for unit in power-profiles-daemon-biglinux-cpufreq.service \
+            power-profiles-daemon-biglinux.service \
+            power-profiles-daemon-biglinux-start.service; do
+            systemctl reset-failed "$unit" 2>/dev/null
+        done
+        systemctl unmask power-profiles-daemon.service
+        systemctl enable --now power-profiles-daemon.service
+        # Saving at power-off too, not only at reboot.
+        systemctl reenable biglinux-backlight-save.service
+    else
+        systemctl try-restart power-profiles-daemon.service
+    fi
+    systemctl enable biglinux-backlight-restore.service biglinux-backlight-save.service
+}
+
+pre_remove() {
+    systemctl disable --now power-profiles-daemon.service
+    systemctl disable biglinux-backlight-restore.service biglinux-backlight-save.service
 }
