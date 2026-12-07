@@ -1,13 +1,54 @@
-# Power Profiles Daemon Biglinux: Improve Power Management on Your System
+# power-profiles-daemon-biglinux
 
-The main improvement offered by this add-on is the ability to adjust the processor's "Governor," a function that was not available in the default Power Profiles Daemon.
+BigLinux's build of [power-profiles-daemon](https://gitlab.freedesktop.org/upower/power-profiles-daemon),
+the service behind the power profile switch of GNOME, KDE Plasma and other
+desktops, plus the brightness restore BigLinux machines need. It replaces the
+`power-profiles-daemon` package.
 
-Additionally, the add-on has been designed to be more compatible with TLP, making it easier to perform advanced power-saving configurations. This makes power management even more efficient and effective.
+## The daemon
 
-Power Profiles Daemon Biglinux has also been developed with those whose computers are not directly compatible with the Power Profiles Daemon in mind. With this add-on, power management options will still be displayed and functional, allowing for the Governor to be switched even when the Power Profiles Daemon is not compatible with the hardware in question.
+The daemon is built from [biglinux/power-profiles-daemon](https://github.com/biglinux/power-profiles-daemon),
+a fork of the upstream main branch with these changes:
 
-During our tests, we observed a significant reduction in power consumption. However, it's important to note that configuration results may vary depending on the hardware and system usage. In most cases, the performance mode will be faster, but in some situations, the power-saving mode may be more advantageous. For example, when generating less heat, the power-saving mode may be faster than the performance mode in moments that require high processing, as it keeps the processor at a lower temperature.
+- Every machine offers the power-saver, balanced and performance profiles,
+  virtual machines included.
+- Where a cpufreq governor picks the CPU frequency (Intel P-State in passive
+  mode, `acpi-cpufreq`, AMD P-State in passive or guided mode), the
+  performance profile selects the `performance` governor and the other
+  profiles `schedutil`; in passive mode with HWP, power-saver also caps the CPU
+  at 60 % of its top frequency.
+- `BatteryAware` in the settings file sets whether the balanced profile leans
+  toward power saving on battery when the user never chose.
 
-Try the Power Profiles Daemon Biglinux and optimize your system's power management for the best performance and efficiency!
+`PKGBUILD` pins the fork's commit; updating the daemon means moving that pin.
 
-![image](https://github.com/biglinux/power-profiles-daemon-biglinux/assets/6098501/2bd53cc4-f2a7-40ce-b296-e9d5d45b7d3f)
+`usr/lib/power-profiles-daemon.conf.d/50-biglinux.conf` turns `BatteryAware`
+off: on battery, balanced keeps the same responsiveness as on AC, and the
+power-saver profile is the way to save more. It also stops the actions that
+follow the power source, such as amdgpu panel power saving, which then sets no
+level. To change it, put a drop-in of the same name in
+`/etc/power-profiles-daemon.conf.d/`, or run
+`powerprofilesctl configure-battery-aware --enable`; installing the package
+forgets an enable saved before, since the stock daemon saved its own default
+the same way.
+
+## Backlight restore
+
+`biglinux-backlight-save.service` saves each backlight's level at shutdown in
+`/etc/bigbacklight/`, and `biglinux-backlight-restore.service` applies it at
+boot, three times a second apart, for drivers that register their backlight
+late. A level below 1 % of the maximum comes back at 1 %, as systemd-backlight
+does.
+
+The session and the login screen run `sudo biglinux-backlight-restore` again
+once the display is up, which some laptops need (amdgpu panels that set their
+own level after boot); `etc/sudoers.d/biglinux-backlight-restore` lets them run
+it without a password. The script takes no arguments and only applies the
+levels root saved.
+
+## Upgrading from the scripts version
+
+Versions before 26.12 ran the stock daemon from their own unit, switched the
+governor with a script and used the daemon's fake driver where fewer than three
+profiles existed. Upgrading stops and disables those units, removes the
+script's state files, unmasks `power-profiles-daemon.service` and enables it.

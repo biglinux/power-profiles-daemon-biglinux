@@ -8,4 +8,4 @@ Type=oneshot
 ExecStart=-/usr/bin/biglinux-backlight-save
 
 [Install]
-WantedBy=reboot.target kexec.target
+WantedBy=poweroff.target halt.target reboot.target kexec.target
