@@ -1,7 +1,7 @@
 # Maintainer: Bruno Goncalves <bigbruno@gmail.com>
 
 pkgname=power-profiles-daemon-biglinux
-_ppdcommit=587c8e1712a751ceeaf86617a2ee447fb4b10fcf
+_ppdcommit=ec729706df07cf9c12d787c68b5b15ee8522b471
 pkgver=$(date +%y.%m.%d)
 pkgrel=$(date +%H%M)
 pkgdesc="power-profiles-daemon with BigLinux patches and defaults, and backlight restore"
@@ -10,8 +10,9 @@ url="https://github.com/biglinux/power-profiles-daemon-biglinux"
 license=('GPL-3.0-only')
 depends=('glib2' 'glibc' 'libgcc' 'libgudev' 'polkit' 'upower')
 optdepends=('python-gobject: for powerprofilesctl')
-makedepends=('bash-completion' 'git' 'glib2-devel' 'meson' 'python-argparse-manpage' 'python-shtab')
-checkdepends=('python-dbusmock' 'python-gobject' 'python-isort' 'python-mccabe' 'umockdev')
+# Meson configures the tests whether or not check() runs, and needs these then.
+makedepends=('bash-completion' 'git' 'glib2-devel' 'meson' 'python-argparse-manpage' 'python-dbusmock'
+             'python-gobject' 'python-shtab' 'umockdev')
 provides=('power-profiles-daemon=0.30')
 conflicts=('power-profiles-daemon' 'tlp' 'biglinux-tlp-config' 'tlpui')
 replaces=('power-profiles-daemon')

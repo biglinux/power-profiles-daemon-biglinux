@@ -24,10 +24,13 @@ a fork of the upstream main branch with these changes:
 
 `usr/lib/power-profiles-daemon.conf.d/50-biglinux.conf` turns `BatteryAware`
 off: on battery, balanced keeps the same responsiveness as on AC, and the
-power-saver profile is the way to save more. The actions that follow the power
-source, such as amdgpu panel power saving, stay as the profile sets them. To change it, put a drop-in of
-the same name in `/etc/power-profiles-daemon.conf.d/`, or run
-`powerprofilesctl configure-battery-aware --enable`.
+power-saver profile is the way to save more. It also stops the actions that
+follow the power source, such as amdgpu panel power saving, which then sets no
+level. To change it, put a drop-in of the same name in
+`/etc/power-profiles-daemon.conf.d/`, or run
+`powerprofilesctl configure-battery-aware --enable`; installing the package
+forgets an enable saved before, since the stock daemon saved its own default
+the same way.
 
 ## Backlight restore
 

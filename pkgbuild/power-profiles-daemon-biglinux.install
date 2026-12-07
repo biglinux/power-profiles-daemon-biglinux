@@ -25,6 +25,7 @@ pre_upgrade() {
     if [ -e /usr/lib/systemd/system/power-profiles-daemon-biglinux.service ]; then
         systemctl disable --now \
             power-profiles-daemon-biglinux-cpufreq.path \
+            power-profiles-daemon-biglinux-cpufreq.service \
             power-profiles-daemon-biglinux.service \
             power-profiles-daemon-biglinux-start.service 2>/dev/null
         touch "$migrating"
